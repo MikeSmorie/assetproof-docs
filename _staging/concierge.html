@@ -69,7 +69,7 @@ function showLoc(){if(loc){locb.textContent='Location shared';locb.classList.add
 function getLoc(){return new Promise(function(res){if(!navigator.geolocation){res(null);return}
  locb.textContent='Finding you…';navigator.geolocation.getCurrentPosition(function(p){loc={lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4),acc:Math.round(p.coords.accuracy)};try{sessionStorage.setItem('apczloc',JSON.stringify(loc))}catch(e){}showLoc();res(loc)},function(){locb.textContent='Share my location';res(null)},{enableHighAccuracy:false,timeout:12000,maximumAge:300000})})}
 locb.addEventListener('click',function(){getLoc().then(function(l){if(l)send("I've shared my location. What's good near me right now?");else add('assistant',"I couldn't get your location. You can allow it in your browser settings, or just tell me your street or suburb.")})});
-function grow(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,window.innerHeight*0.45)+'px'}
+function grow(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight+4,window.innerHeight*0.45)+'px'}
 q.addEventListener('input',grow);
 function send(text){text=(text||'').trim();if(!text||busy)return;
 if(!loc&&/(my location|where am i|near me|nearby|close to me|around me|near here|closest|nearest|walking distance)/i.test(text)){busy=true;getLoc().then(function(){busy=false;go(text)});return}go(text)}
