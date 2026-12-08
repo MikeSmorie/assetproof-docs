@@ -17,9 +17,11 @@ async function place(loc) {
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=${loc.lat}&lon=${loc.lng}`, {headers:{"user-agent":"AssetProof-Concierge/1.0 (team@assetproofsolutions.com)","accept-language":"en"}, cf:{cacheTtl:86400}});
     const j = await r.json(); const a = j.address || {};
-    label = [a.road, a.suburb || a.neighbourhood || a.quarter, a.city || a.town || a.village].filter(Boolean).join(", ");
+    const sub = [a.suburb, a.neighbourhood, a.quarter].find(x => x && !/ward/i.test(x));
+    label = [a.road, sub || (typeof loc.area === "string" ? loc.area.slice(0,60) : ""), a.city || a.town || a.village].filter(Boolean).join(", ");
   } catch (e) {}
-  return `The guest has shared their location: ${label || "approximately"} (lat ${loc.lat}, lng ${loc.lng}, accurate to about ${Math.min(+loc.acc||0, 99999)} m). Use it to judge distances and suggest what is close by, walkable or a short drive. Don't repeat the coordinates back.`;
+  if (!label && typeof loc.area === "string") label = loc.area.slice(0,60);
+  return `The guest has shared their location: ${label || "approximately"} (lat ${loc.lat}, lng ${loc.lng}, accurate to about ${Math.min(+loc.acc||0, 99999)} m). Use it to judge distances and suggest what is close by, walkable or a short drive. Use only the suburb named here; if none is named, work from the street and coordinates and never guess a different suburb. Don't repeat the coordinates back.`;
 }
 
 function today() {

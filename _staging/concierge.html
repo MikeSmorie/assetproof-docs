@@ -40,6 +40,11 @@
 .ask .btn{width:auto!important;flex:0 0 auto;min-width:120px}
 .locb{border:1px solid var(--rule,#d9d3c7);background:transparent;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
 .locb.on{border-color:#166534;color:#166534}
+.ask .acts{display:flex;gap:8px;align-items:center}
+.mic{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--ink,#0F2742);background:#fff;color:var(--ink,#0F2742);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mic svg{width:22px;height:22px}
+.mic.rec{background:#9A3412;border-color:#9A3412;color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(154,52,18,.45)}100%{box-shadow:0 0 0 12px rgba(154,52,18,0)}}
 .typing{color:var(--ink-muted,#55606b);font-style:italic}
 .cz .note{margin-top:14px}
 </style>
@@ -51,7 +56,7 @@
 <div class="chips" id="chips">
 <button type="button">What should we do today?</button><button type="button">Rainy-day ideas</button><button type="button">Best sunset spot tonight</button><button type="button">A great dinner nearby</button><button type="button">Plan a day trip</button>
 </div>
-<form class="ask" id="ask"><textarea id="q" rows="3" maxlength="1000" placeholder="Ask anything about Cape Town… e.g. We're two adults, love seafood and an easy walk. What should we do this afternoon?" aria-label="Your question"></textarea><div class="bar"><button type="button" class="locb" id="locb">Share my location</button><button class="btn btn-p" type="submit">Send</button></div></form>
+<form class="ask" id="ask"><textarea id="q" rows="3" maxlength="1000" placeholder="Ask anything about Cape Town… e.g. We're two adults, love seafood and an easy walk. What should we do this afternoon?" aria-label="Your question"></textarea><div class="bar"><button type="button" class="locb" id="locb">Share my location</button><span class="acts"><button type="button" class="mic" id="mic" aria-label="Speak your question" title="Speak your question" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="btn btn-p" type="submit">Send</button></span></div></form>
 <p class="small muted note">In an emergency call 112 from any mobile. Suggestions are a starting point: check opening hours and book ahead in peak season.</p>
 </section>
 <script>
@@ -67,8 +72,15 @@ var busy=false,loc=null,locb=document.getElementById('locb');
 try{loc=JSON.parse(sessionStorage.getItem('apczloc')||'null')}catch(e){}
 function showLoc(){if(loc){locb.textContent='Location shared';locb.classList.add('on')}}showLoc();
 function getLoc(){return new Promise(function(res){if(!navigator.geolocation){res(null);return}
- locb.textContent='Finding you…';navigator.geolocation.getCurrentPosition(function(p){loc={lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4),acc:Math.round(p.coords.accuracy)};try{sessionStorage.setItem('apczloc',JSON.stringify(loc))}catch(e){}showLoc();res(loc)},function(){locb.textContent='Share my location';res(null)},{enableHighAccuracy:false,timeout:12000,maximumAge:300000})})}
+ locb.textContent='Finding you…';navigator.geolocation.getCurrentPosition(function(p){loc={lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4),acc:Math.round(p.coords.accuracy)};fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude='+loc.lat+'&longitude='+loc.lng).then(function(r){return r.json()}).then(function(g){if(g&&g.locality)loc.area=String(g.locality).slice(0,60)}).catch(function(){}).finally(function(){try{sessionStorage.setItem('apczloc',JSON.stringify(loc))}catch(e){}showLoc();res(loc)})},function(){locb.textContent='Share my location';res(null)},{enableHighAccuracy:false,timeout:12000,maximumAge:300000})})}
 locb.addEventListener('click',function(){getLoc().then(function(l){if(l)send("I've shared my location. What's good near me right now?");else add('assistant',"I couldn't get your location. You can allow it in your browser settings, or just tell me your street or suburb.")})});
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=document.getElementById('mic'),rec=null,recOn=false;
+if(SR){mic.hidden=false;mic.addEventListener('click',function(){if(recOn){rec.stop();return}
+ rec=new SR();rec.lang='en-ZA';rec.interimResults=true;rec.continuous=false;var base=q.value?q.value.replace(/\s*$/,' '):'';
+ rec.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;q.value=base+t;grow()};
+ rec.onend=function(){recOn=false;mic.classList.remove('rec');mic.setAttribute('aria-label','Speak your question');q.focus()};
+ rec.onerror=function(ev){if(ev.error==='not-allowed')add('assistant',"I can't hear you yet. Allow microphone access in your browser, or just type your question.")};
+ try{rec.start();recOn=true;mic.classList.add('rec');mic.setAttribute('aria-label','Stop listening')}catch(e){}})}
 function grow(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight+4,window.innerHeight*0.45)+'px'}
 q.addEventListener('input',grow);
 function send(text){text=(text||'').trim();if(!text||busy)return;
